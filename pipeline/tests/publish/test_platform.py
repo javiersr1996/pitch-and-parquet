@@ -137,9 +137,22 @@ def test_no_local_traces(assert_no_local_traces: Any) -> None:
     assert_no_local_traces(_payload())
 
 
+def _newest_record() -> Path:
+    """The newest complete build, as `tracklab publish platform` takes it; without one, the newest
+    record. On full-build's runner the only record is its own `not group:pose` build, which the
+    `publish platform --check` step before pytest passes with `--run` for the same reason."""
+    try:
+        return latest_record(RECORD_DIR)
+    except FileNotFoundError:
+        records = sorted(RECORD_DIR.glob("*.json"))
+        if not records:
+            raise
+        return records[-1]
+
+
 def test_check_passes_against_the_versioned_file_and_the_newest_record() -> None:
     out_dir = PLATFORM_JSON.parent
-    record = latest_record(RECORD_DIR)
+    record = _newest_record()
     code = run_publish_platform(
         record_path=record, record_dir=RECORD_DIR, out_dir=out_dir, check=True
     )
